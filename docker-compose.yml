@@ -2,59 +2,66 @@ version: "3.8"
 
 services:
   mysql:
-    container_name: mysql
-    image: mysql
+    container_name: studytracker-mysql
+    image: mysql:8.0
+    env_file:
+      - .env
     environment:
-      MYSQL_ROOT_PASSWORD: "root"
-      MYSQL_DATABASE: "devops"
-    ports:
-      - "3306:3306"
-
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DB}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    # Port 3306 is intentionally NOT exposed to the host.
+    # Containers communicate via studytracker-net; no host binding needed.
+    # Uncomment the lines below only for local debugging with a MySQL client.
+    # ports:
+    #   - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
-      - two-tier-nt
-
-    restart: always
+      - studytracker-net
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot","-proot"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost",
+             "-u${MYSQL_USER}", "-p${MYSQL_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
 
-
   flask-app:
-    container_name: two-tier-app
+    container_name: studytracker-app
     build:
       context: .
-
-    ports:
-      - "5000:5000"
-
+      dockerfile: Dockerfile
+    image: studytracker-app:latest
+    env_file:
+      - .env
     environment:
       - MYSQL_HOST=mysql
-      - MYSQL_USER=root
-      - MYSQL_PASSWORD=root
-      - MYSQL_DB=devops
-
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DB=${MYSQL_DB}
+      - SECRET_KEY=${SECRET_KEY}
+    ports:
+      - "5000:5000"
     networks:
-      - two-tier-nt
-
+      - studytracker-net
     depends_on:
       mysql:
         condition: service_healthy
-
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:5000/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 60s
+      start_period: 30s
 
 volumes:
   mysql_data:
 
 networks:
-  two-tier-nt:
+  studytracker-net:
+    driver: bridge

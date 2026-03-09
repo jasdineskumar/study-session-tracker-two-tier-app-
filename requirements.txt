@@ -1,0 +1,6 @@
+Flask==3.0.3
+Flask-MySQLdb==2.0.0
+Werkzeug==3.0.3
+gunicorn==21.2.0
+pytest==8.2.2
+pytest-mock==3.14.0
