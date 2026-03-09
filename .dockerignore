@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.local
+.env.production
+tests/
+diagrams/
+*.md
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
